@@ -20,7 +20,7 @@ def neo_summary_load_DAYN():
         where ingestion_timestamp >= (
         select max(t.pipeline_end_time) as last_refresh 
         from {iceberg_catalog}.{bronze_layer}.pipeline_audit t where t.pipeline_stage_status='PASSED'
-        and t.pipeline_stage='SILVER_TO_GOLD'
+        and t.pipeline_stage='BRONZE_TO_SILVER'
         and t.pipeline_target_table='neo_objects'
         )
         group by feed_date
