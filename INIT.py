@@ -3,7 +3,7 @@ from Spark.Transform import Neo_Tarnsformer,Neo_Approach_Transformer,Gst_Kp_Tran
 from Spark.Load import Neo_Rankings_Load,Neo_Summary_Load
 from Spark.Load.DAYN import GST_Rankings_DAYN,GST_Summary_DAYN,Neo_Summary_Load_DAYN,Neo_Rankings_Load_DAYN,CME_Activity_Score_DAYN,CME_SUMMARY_DAYN
 from Spark.Load.DAY0 import GST_Summary_DAY0,Neo_Rankings_DAY0,Neo_Summary_Load_DAY0
-from Configs.AWS import S3_TO_Bronze
+# from Configs.AWS import S3_TO_Bronze
 
 
 def Neo(spark):
@@ -226,8 +226,14 @@ spark=session.get_spark_session()
 # spark.sql("update AstroSight.bronze.api_response set refreshed_to_silver='Y',refreshed_timestamp=current_timestamp() where request_id='66610e5d-8d11-4b77-95bf-1ed54dc1f810'")
 
 
+# spark.sql("""UPDATE AstroSight.bronze.api_response set refreshed_to_silver='N' where request_params='{"start_date": "2026-10-10", "end_date": "2026-10-10"}'""")
 
-spark.sql("SELECT * from AstroSight.bronze.api_backfill_control order by 1 desc").show()
+spark.sql("""UPDATE AstroSight.bronze.api_response set refreshed_to_silver='N' where refreshed_to_silver='N2'""")
+
+
+spark.sql("select api_request_type,request_params,refreshed_to_silver from AstroSight.bronze.api_response where refreshed_to_silver in ('N','N1','N2') order by ingestion_timestamp desc").show(truncate=False)
+
+# spark.sql("SELECT * from AstroSight.bronze.api_backfill_control order by 1 desc").show()
 
 
 spark.stop()

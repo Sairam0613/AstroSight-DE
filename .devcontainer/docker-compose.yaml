@@ -53,7 +53,7 @@ services:
       - ../superset_home:/app/superset_home
     command: >
       bash -c "
-        python -m pip install sqlalchemy-trino trino &&
+        python -m pip install 'SQLAlchemy==1.4.54' 'databricks-sqlalchemy~=1.0' sqlalchemy-trino trino &&
         superset db upgrade &&
         superset fab create-admin --username admin --firstname Admin --lastname User --email admin@astrosight.com --password admin || true &&
         superset init &&

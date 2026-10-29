@@ -12,11 +12,11 @@ default_args = {
 }
 
 with DAG(
-    dag_id="ASTROSIGHT_MASTER_DAG",
+    dag_id="ASTROSIGHT_BACKFILL_DAG",
     default_args=default_args,
-    description="Master DAG for AstroSight",
+    description="AstroSight BackFill DAG",
     start_date=datetime(2026, 1, 1),
-    #schedule_interval="30 8,23 * * *",
+    schedule_interval="0 15-23,0-11 * * *",
     catchup=False,
     max_active_runs=1,
     tags=["AstroSight", "Master"]
