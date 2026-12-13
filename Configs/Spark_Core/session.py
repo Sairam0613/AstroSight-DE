@@ -84,10 +84,10 @@ def get_spark_session():
         spark = SparkSession.builder \
             .appName("AstroSight") \
             .getOrCreate()
-        spark.sql("""
-            CREATE CATALOG IF NOT EXISTS AstroSight
-            MANAGED LOCATION 's3://astrosight-databricks/warehouse'
-            """)
+        # spark.sql("""
+        #     CREATE CATALOG IF NOT EXISTS AstroSight
+        #     MANAGED LOCATION 's3://astrosight-databricks/warehouse'
+        #     """)
         return spark
 def create_namespaces(spark):
     spark.sql("CREATE NAMESPACE IF NOT EXISTS AstroSight.bronze")

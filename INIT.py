@@ -80,7 +80,12 @@ def IPS(spark):
 
 
 spark=session.get_spark_session()
-# tables.create_bronze_tables(spark)
+session.create_namespaces(spark)
+tables.create_bronze_tables(spark)
+tables.create_silver_tables(spark)
+tables.create_gold_tables(spark)
+tables.create_config_tables(spark)
+
 # spark=S3_TO_Bronze.get_spark()
 # S3_TO_Bronze.Load_to_bronze(spark=spark)
 # Neo(spark)
@@ -231,9 +236,134 @@ spark=session.get_spark_session()
 # spark.sql("""UPDATE AstroSight.bronze.api_response set refreshed_to_silver='N' where refreshed_to_silver='N2'""")
 
 
-spark.sql("select api_request_type,request_params,refreshed_to_silver from AstroSight.bronze.api_response where refreshed_to_silver in ('N','N1','N2') order by ingestion_timestamp desc").show(truncate=False)
+# spark.sql("select api_request_type,request_params,refreshed_to_silver from AstroSight.bronze.api_response where refreshed_to_silver in ('N','N1','N2') order by ingestion_timestamp desc").show(truncate=False)
 
 # spark.sql("SELECT * from AstroSight.bronze.api_backfill_control order by 1 desc").show()
 
 
-spark.stop()
+spark.sql(f"""
+    INSERT INTO AstroSight.config.api_table_mapping
+VALUES
+('cme',4,'silver','cme_ids',1,'$[*]',NULL,'Y',CURRENT_TIMESTAMP,'N'),
+('cme',4,'silver','cme_analysis',2,'$[*]','cmeAnalyses','Y',CURRENT_TIMESTAMP,'Y'),
+('cme',4,'silver','cme_instruments',3,'$[*]','instruments','Y',CURRENT_TIMESTAMP,'Y')
+""")
+
+
+spark.sql(f"""
+INSERT INTO AstroSight.config.api_column_mapping
+VALUES
+('cme','cme_ids','cme_id','activityID','STRING',1,'Y',CURRENT_TIMESTAMP),
+('cme','cme_ids','cme_catalog','catalog','STRING',2,'Y',CURRENT_TIMESTAMP),
+('cme','cme_ids','cme_starttime','startTime','TIMESTAMP',3,'Y',CURRENT_TIMESTAMP),
+('cme','cme_ids','cme_sourcelocation','sourceLocation','STRING',4,'Y',CURRENT_TIMESTAMP),
+('cme','cme_ids','cme_submissiontime','submissionTime','TIMESTAMP',5,'Y',CURRENT_TIMESTAMP),
+('cme','cme_ids','cme_versionid','versionId','INT',6,'Y',CURRENT_TIMESTAMP),
+('cme','cme_ids','cme_note','note','STRING',7,'Y',CURRENT_TIMESTAMP),
+('cme','cme_ids','cme_link','link','STRING',8,'Y',CURRENT_TIMESTAMP)
+""")\
+
+
+spark.sql(f"""
+INSERT INTO AstroSight.config.api_column_mapping
+VALUES
+('cme','cme_analysis','analysis_id',NULL,'STRING',1,'Y',CURRENT_TIMESTAMP),
+('cme','cme_analysis','cme_id','ROOT.activityID','STRING',2,'Y',CURRENT_TIMESTAMP),
+('cme','cme_analysis','is_most_accurate','isMostAccurate','BOOLEAN',3,'Y',CURRENT_TIMESTAMP),
+('cme','cme_analysis','time21_5','time21_5','TIMESTAMP',4,'Y',CURRENT_TIMESTAMP),
+('cme','cme_analysis','latitude','latitude','DOUBLE',5,'Y',CURRENT_TIMESTAMP),
+('cme','cme_analysis','longitude','longitude','DOUBLE',6,'Y',CURRENT_TIMESTAMP),
+('cme','cme_analysis','halfAngle','halfAngle','DOUBLE',7,'Y',CURRENT_TIMESTAMP),
+('cme','cme_analysis','speed','speed','DOUBLE',8,'Y',CURRENT_TIMESTAMP),
+('cme','cme_analysis','type','type','STRING',9,'Y',CURRENT_TIMESTAMP),
+('cme','cme_analysis','featureCode','featureCode','STRING',10,'Y',CURRENT_TIMESTAMP),
+('cme','cme_analysis','levelOfData','levelOfData','INT',11,'Y',CURRENT_TIMESTAMP),
+('cme','cme_analysis','tilt','tilt','DOUBLE',12,'Y',CURRENT_TIMESTAMP),
+('cme','cme_analysis','speedMeasuredAtHeight','speedMeasuredAtHeight','DOUBLE',13,'Y',CURRENT_TIMESTAMP),
+('cme','cme_analysis','submissionTime','submissionTime','TIMESTAMP',14,'Y',CURRENT_TIMESTAMP)
+""")
+
+spark.sql(f"""
+INSERT INTO AstroSight.config.api_column_mapping
+VALUES
+('cme','cme_instruments','instrument_id',NULL,'UUID',1,'Y',CURRENT_TIMESTAMP),
+('cme','cme_instruments','cme_id','ROOT.activityID','STRING',2,'Y',CURRENT_TIMESTAMP),
+('cme','cme_instruments','instrument_recorded','displayName','STRING',3,'Y',CURRENT_TIMESTAMP)
+""")
+
+spark.sql(f"""
+INSERT INTO AstroSight.config.table_merge_mapping
+VALUES
+('cme_ids','silver','merge_into_cme_ids'),
+('cme_analysis','silver','merge_into_cme_analysis'),
+('cme_instruments','silver','merge_into_cme_instruments')
+""")
+
+spark.sql("UPDATE AstroSight.config.api_table_mapping set is_context_array='N' where target_table in ('cme_ids')")
+
+spark.sql("UPDATE AstroSight.config.api_table_mapping set is_context_array='Y' where target_table in ('cme_analysis','cme_instruments')")
+
+spark.sql("UPDATE AstroSight.config.api_column_mapping t set json_source_path='UUID',data_type='STRING' where t.target_column in ('instrument_id','analysis_id')")
+
+
+
+#-----------------
+
+#--IPS--
+
+spark.sql("""
+INSERT INTO AstroSight.bronze.api_endpoints
+VALUES (
+    5,
+    'NASA',
+    'IPS',
+    'https://api.nasa.gov/DONKI/IPS',
+    '{"start_date":"today","end_date":"today"}',
+    'Y',
+    'Y',
+    'scheduled'
+)
+""")
+
+spark.sql("""
+INSERT INTO AstroSight.config.api_table_mapping
+VALUES
+('IPS',5, 'silver', 'ips_ids',1, '$[*]', NULL,'Y', CURRENT_TIMESTAMP, 'N'),
+('IPS',5, 'silver', 'ips_instruments', 2, '$[*]', 'instruments', 'Y', CURRENT_TIMESTAMP, 'Y')
+""")
+
+spark.sql("""
+INSERT INTO AstroSight.config.api_column_mapping
+VALUES
+('IPS','ips_ids','ips_id','activityID','STRING',1,'Y',CURRENT_TIMESTAMP),
+('IPS','ips_ids','ips_catalog','catalog','STRING',2,'Y',CURRENT_TIMESTAMP),
+('IPS','ips_ids','ips_location','location','STRING',3,'Y',CURRENT_TIMESTAMP),
+('IPS','ips_ids','ips_eventtime','eventTime','TIMESTAMP',4,'Y',CURRENT_TIMESTAMP),
+('IPS','ips_ids','ips_submissiontime','submissionTime','TIMESTAMP',5,'Y',CURRENT_TIMESTAMP),
+('IPS','ips_ids','ips_versionid','versionId','INT',6,'Y',CURRENT_TIMESTAMP),
+('IPS','ips_ids','ips_link','link','STRING',7,'Y',CURRENT_TIMESTAMP)
+""")
+
+spark.sql("""
+INSERT INTO AstroSight.config.api_column_mapping
+(api_name, target_table, target_column, json_source_path,
+ data_type, column_order, is_active, ingestion_timestamp)
+VALUES
+('IPS','ips_instruments','ips_instrument_id',NULL,'UUID',1,'Y',CURRENT_TIMESTAMP),
+('IPS','ips_instruments','ips_id','activityID','STRING',1,'Y',CURRENT_TIMESTAMP),
+('IPS','ips_instruments','instrument_recorded','displayName','STRING',2,'Y',CURRENT_TIMESTAMP)
+""")
+
+spark.sql("UPDATE AstroSight.config.api_column_mapping set json_source_path='UUID',data_type='STRING' where target_table='ips_instruments' and target_column='ips_instrument_id'")
+
+spark.sql("UPDATE AstroSight.config.api_column_mapping set json_source_path='ROOT.activityID' where target_table='ips_instruments' and target_column='ips_id'")
+
+spark.sql(f"""
+INSERT INTO AstroSight.config.table_merge_mapping
+VALUES
+('ips_ids','silver','merge_into_ips_ids'),
+('ips_instruments','silver','merge_into_ips_instruments')
+""")
+
+
+#spark.stop()
