@@ -228,7 +228,7 @@ spark=session.get_spark_session()
 
 # spark.sql("""UPDATE AstroSight.bronze.api_response set refreshed_to_silver='N' where request_params='{"start_date": "2026-10-10", "end_date": "2026-10-10"}'""")
 
-spark.sql("""UPDATE AstroSight.bronze.api_response set refreshed_to_silver='N' where refreshed_to_silver='N2'""")
+# spark.sql("""UPDATE AstroSight.bronze.api_response set refreshed_to_silver='N' where refreshed_to_silver='N2'""")
 
 
 spark.sql("select api_request_type,request_params,refreshed_to_silver from AstroSight.bronze.api_response where refreshed_to_silver in ('N','N1','N2') order by ingestion_timestamp desc").show(truncate=False)
